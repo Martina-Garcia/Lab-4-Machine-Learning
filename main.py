@@ -19,9 +19,6 @@ from src.settings import DEFAULT_CONFIG_PATH, ensure_output_dirs, load_config
 
 
 def parse_args() -> ArgumentParser:
-    # El laboratorio se puede ejecutar completo o sobre un subconjunto de
-    # objetivos. Los argumentos permiten cambiar esa decisión sin modificar
-    # el código fuente.
     parser = ArgumentParser(description="Ejecuta el Laboratorio 04 con clasificadores de ensamble.")
     parser.add_argument("--config", default=str(DEFAULT_CONFIG_PATH), help="Ruta al archivo YAML de configuración.")
     parser.add_argument(
@@ -46,9 +43,6 @@ def parse_args() -> ArgumentParser:
 
 
 def main() -> None:
-    # 1) Cargar configuración y asegurar que existan las carpetas de salida.
-    #    El YAML concentra rutas, objetivos, semillas, número de folds y
-    #    paralelismo para que la lógica experimental quede reproducible.
     args = parse_args()
     config = load_config(args.config)
     ensure_output_dirs(config)
@@ -57,8 +51,6 @@ def main() -> None:
     random_state_config = experiment_config["random_state"]
     hyperparameter_config = config["hyperparameter_search"]
 
-    # 2) Definir qué objetivos, experimentos y modelos se evaluarán. El YAML
-    #    ordena primero todas las búsquedas grid y luego todas las random.
     target_names = args.targets or experiment_config.get("targets", TARGETS)
     model_registry = build_model_registry(random_state=_random_state(random_state_config, "model"))
     experiment_runs = _selected_experiments(
@@ -66,8 +58,6 @@ def main() -> None:
         configured_experiments=experiment_config["experiments"],
     )
 
-    # 3) Leer una sola vez el dataset SPSS. Luego, para cada objetivo, se
-    #    construyen X e y con prepare_xy().
     df = load_sav_dataset(config["dataset"]["path"])
     results_by_target = {target_name: [] for target_name in target_names}
 
@@ -81,17 +71,11 @@ def main() -> None:
         )
 
         for target_name in target_names:
-            # 4) Preparar el problema supervisado para el objetivo actual.
-            #    k_outer depende del soporte de la clase minoritaria para evitar
-            #    particiones estratificadas inválidas.
             X, y = prepare_xy(df, target_name)
             n_min, k_outer = compute_outer_folds(y, validation_config["max_outer_folds"])
             distribution = {int(label): int(count) for label, count in y.value_counts().sort_index().items()}
 
             for model_key in model_order:
-                # 5) Ejecutar validación cruzada anidada para cada ensamble.
-                #    El ciclo interno selecciona hiperparámetros con f1_macro y el
-                #    ciclo externo estima el desempeño del modelo seleccionado.
                 spec = model_registry[model_key]
                 if spec.implemented:
                     search_config = _search_config_for_model(
@@ -122,15 +106,8 @@ def main() -> None:
                     )
                 results_by_target[target_name].append(result)
 
-    # 6) Calcular el ICN después de evaluar todos los experimentos y modelos
-    #    del objetivo, porque este índice normaliza métricas comparando entre
-    #    ensambles y entre estrategias de búsqueda.
     for target_results in results_by_target.values():
         assign_icn(target_results)
-
-    # 7) Resolver rutas de salida y exportar resultados en formatos útiles
-    #    para revisión: CSV/JSON para análisis, LaTeX/PDF para reporte, y
-    #    archivos auxiliares para matrices de confusión y métricas por clase.
     output_dirs = {name: Path(path) for name, path in config["outputs"].items()}
     tables_dir = output_dirs["tables"]
 

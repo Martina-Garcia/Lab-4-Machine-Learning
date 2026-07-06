@@ -1,6 +1,4 @@
 dataset:
-  # Ruta relativa al repositorio. Cambiar este valor si el archivo .sav se
-  # ubica en otra carpeta o con otro nombre.
   path: "datasets/15 atributos R0-R5.sav"
 
 outputs:
@@ -18,9 +16,6 @@ experiment:
     - "GDS_R4"
     - "GDS_R5"
 
-  # Orden didáctico de ejecución:
-  # 1) se ejecutan todos los modelos con GridSearchCV;
-  # 2) luego se ejecutan todos los modelos con RandomizedSearchCV.
   experiments:
     - name: "grid_all"
       search_type: "grid"
@@ -44,8 +39,6 @@ experiment:
     scoring: "f1_macro"
     n_jobs: -1
 
-  # Semillas centralizadas para que todos los experimentos sean comparables.
-  # Si se cambia una semilla, el cambio afecta de forma controlada al flujo indicado.
   random_state:
     global: 42
     outer_cv: 42
@@ -56,38 +49,38 @@ experiment:
 hyperparameter_search:
   default:
     scoring: "f1_macro"
-    random_n_iter: 12
+    random_n_iter: 20
 
   grid:
     models:
       bagging:
         enabled: true
         params:
-          clf__n_estimators: [25, 50]
-          clf__max_samples: [0.7, 1.0]
+          clf__n_estimators: [50, 100, 200]
+          clf__max_samples: [0.5, 0.7, 1.0]
           clf__estimator__max_depth: [2, null]
 
       adaboost:
         enabled: true
         params:
-          clf__n_estimators: [25, 50, 100]
-          clf__learning_rate: [0.5, 1.0]
+          clf__n_estimators: [50, 100, 200]
+          clf__learning_rate: [0.01, 0.1, 0.5]
           clf__estimator__max_depth: [2, 3]
 
       stacking:
         enabled: true
         params:
-          clf__final_C: [0.1, 1.0]
+          clf__final_C: [0.01, 0.1, 1.0]
           clf__tree_max_depth: [2, null]
           clf__n_neighbors: [3, 7]
 
       gradient_boosting:
         enabled: true
         params:
-          clf__n_estimators: [50, 100]
-          clf__learning_rate: [0.05, 0.1]
-          clf__max_depth: [2, 3]
-          clf__subsample: [0.8, 1.0]
+          clf__n_estimators: [50, 150, 250]
+          clf__learning_rate: [0.01, 0.05, 0.1]
+          clf__max_depth: [2, 3, 4]
+          clf__subsample: [0.7, 1.0]
 
   random:
     models:
@@ -96,11 +89,11 @@ hyperparameter_search:
         distributions:
           clf__n_estimators:
             dist: "randint"
-            low: 25
-            high: 151
+            low: 50
+            high: 251
           clf__max_samples:
             dist: "uniform"
-            low: 0.6
+            low: 0.4
             high: 1.0
           clf__estimator__max_depth:
             values: [2, 3, 4, null]
@@ -110,21 +103,21 @@ hyperparameter_search:
         distributions:
           clf__n_estimators:
             dist: "randint"
-            low: 25
-            high: 151
+            low: 50
+            high: 301
           clf__learning_rate:
-            dist: "uniform"
-            low: 0.5
+            dist: "loguniform"
+            low: 0.01
             high: 1.0
           clf__estimator__max_depth:
-            values: [2, 3]
+            values: [1, 2, 3]
 
       stacking:
         enabled: true
         distributions:
           clf__final_C:
             dist: "loguniform"
-            low: 0.01
+            low: 0.001
             high: 10.0
           clf__tree_max_depth:
             values: [2, 3, 4, null]
@@ -139,10 +132,10 @@ hyperparameter_search:
           clf__n_estimators:
             dist: "randint"
             low: 50
-            high: 151
+            high: 301
           clf__learning_rate:
             dist: "loguniform"
-            low: 0.01
+            low: 0.005
             high: 0.5
           clf__max_depth:
             dist: "randint"
@@ -150,5 +143,5 @@ hyperparameter_search:
             high: 5
           clf__subsample:
             dist: "uniform"
-            low: 0.7
+            low: 0.6
             high: 1.0
