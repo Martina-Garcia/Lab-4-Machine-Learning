@@ -56,38 +56,46 @@ experiment:
 hyperparameter_search:
   default:
     scoring: "f1_macro"
-    random_n_iter: 12
+    random_n_iter: 20 #Se aumenta de 12 a 20, 
 
   grid:
     models:
       bagging:
         enabled: true
         params:
-          clf__n_estimators: [25, 50]
-          clf__max_samples: [0.7, 1.0]
+          # CAMBIO: Aumentamos los árboles a [50, 100, 200] para reducir más la varianza.
+          clf__n_estimators: [50, 100, 200]
+          # CAMBIO: Agregamos 0.5 para forzar mayor diversidad entre los árboles generados.
+          clf__max_samples: [0.5, 0.7, 1.0]
           clf__estimator__max_depth: [2, null]
 
       adaboost:
         enabled: true
         params:
-          clf__n_estimators: [25, 50, 100]
-          clf__learning_rate: [0.5, 1.0]
+          # CAMBIO: Subimos el techo de estimadores para compensar el aprendizaje más lento.
+          clf__n_estimators: [50, 100, 200]
+          # CAMBIO: Agregamos valores mucho más bajos (0.01 y 0.1) para evitar que el modelo sobreajuste rápido.
+          clf__learning_rate: [0.01, 0.1, 0.5]
           clf__estimator__max_depth: [2, 3]
 
       stacking:
         enabled: true
         params:
-          clf__final_C: [0.1, 1.0]
+          # CAMBIO: Agregamos 0.01 para probar una regresión logística final con mucha más regularización.
+          clf__final_C: [0.01, 0.1, 1.0]
           clf__tree_max_depth: [2, null]
           clf__n_neighbors: [3, 7]
 
       gradient_boosting:
         enabled: true
         params:
-          clf__n_estimators: [50, 100]
-          clf__learning_rate: [0.05, 0.1]
-          clf__max_depth: [2, 3]
-          clf__subsample: [0.8, 1.0]
+          # CAMBIO: Más estimadores para compensar tasas de aprendizaje bajas.
+          clf__n_estimators: [50, 150, 250]
+          # CAMBIO: Incluimos 0.01 para obligar al ensamble a aprender más lento y seguro.
+          clf__learning_rate: [0.01, 0.05, 0.1]
+          clf__max_depth: [2, 3, 4]
+          # CAMBIO: Agregamos 0.7 para aplicar regularización estocástica (usar el 70% de datos por árbol).
+          clf__subsample: [0.7, 1.0]
 
   random:
     models:
@@ -96,11 +104,13 @@ hyperparameter_search:
         distributions:
           clf__n_estimators:
             dist: "randint"
-            low: 25
-            high: 151
+            low: 50
+            # CAMBIO: Subimos el techo a 251.
+            high: 251
           clf__max_samples:
             dist: "uniform"
-            low: 0.6
+            # CAMBIO: Bajamos a 0.4 para explorar configuraciones de muy alta diversidad.
+            low: 0.4
             high: 1.0
           clf__estimator__max_depth:
             values: [2, 3, 4, null]
@@ -110,21 +120,26 @@ hyperparameter_search:
         distributions:
           clf__n_estimators:
             dist: "randint"
-            low: 25
-            high: 151
+            low: 50
+            # CAMBIO: Subimos el techo a 301.
+            high: 301
           clf__learning_rate:
-            dist: "uniform"
-            low: 0.5
+            # CAMBIO: Pasamos de 'uniform' a 'loguniform' (de 0.01 a 1.0) para priorizar 
+            # estadísticamente la búsqueda en valores pequeños, que suelen dar mejores resultados.
+            dist: "loguniform"
+            low: 0.01
             high: 1.0
           clf__estimator__max_depth:
-            values: [2, 3]
+            # CAMBIO: Incluimos tocones (stumps) de profundidad 1, que son el estándar clásico de AdaBoost.
+            values: [1, 2, 3]
 
       stacking:
         enabled: true
         distributions:
           clf__final_C:
             dist: "loguniform"
-            low: 0.01
+            # CAMBIO: Ampliamos el rango hacia abajo (0.001) para explorar máxima regularización.
+            low: 0.001
             high: 10.0
           clf__tree_max_depth:
             values: [2, 3, 4, null]
@@ -139,10 +154,12 @@ hyperparameter_search:
           clf__n_estimators:
             dist: "randint"
             low: 50
-            high: 151
+            # CAMBIO: Subimos el techo a 301.
+            high: 301
           clf__learning_rate:
             dist: "loguniform"
-            low: 0.01
+            # CAMBIO: Ampliamos la cola logarítmica inferior para aprendizajes extremadamente finos.
+            low: 0.005
             high: 0.5
           clf__max_depth:
             dist: "randint"
@@ -150,5 +167,6 @@ hyperparameter_search:
             high: 5
           clf__subsample:
             dist: "uniform"
-            low: 0.7
+            # CAMBIO: Bajamos el piso a 0.6 para probar mayor aleatoriedad en las muestras.
+            low: 0.6
             high: 1.0
